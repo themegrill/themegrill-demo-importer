@@ -127,17 +127,15 @@ class RestApi {
 			)
 		);
 
-		if ( AiGateway::enabled() ) {
-			register_rest_route(
-				'starter-sites/v1',
-				'/gateway-verify',
-				array(
-					'methods'             => 'GET',
-					'callback'            => array( AiGateway::class, 'verify' ),
-					'permission_callback' => '__return_true',
-				)
-			);
-		}
+		register_rest_route(
+			'starter-sites/v1',
+			'/gateway-verify',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( AiGateway::class, 'verify' ),
+				'permission_callback' => '__return_true',
+			)
+		);
 
 		if ( AiSiteService::is_supported() ) {
 			$this->register_ai_endpoints();

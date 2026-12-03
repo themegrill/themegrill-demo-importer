@@ -22,8 +22,8 @@ If you have a patch or have stumbled upon an issue with Starter Templates & Site
 
 ## Build with AI through ThemeGrill AI Cloud
 
-For a staged rollout, set `TDI_AI_GATEWAY_URL` in the WordPress site's `wp-config.php` to the HTTPS base URL of the AI Cloud gateway. The gateway must have its Starter Sites routes enabled. With this setting absent, the plugin uses its existing `TDI_AI_API_BASE` backend.
+Build with AI uses the ThemeGrill AI Cloud gateway at `https://ai.themegrill.com` automatically on Zakra sites. For local development, you can set `TDI_AI_GATEWAY_URL` in `wp-config.php` to a different gateway base URL.
 
 On the first AI request, the plugin registers the site as `starter-sites` and stores its site token in a non-autoloaded WordPress option. In production the gateway must be able to reach `/wp-json/starter-sites/v1/gateway-verify` on the site's registered domain. This requires a publicly reachable WordPress REST endpoint at that path. A registration challenge expires in five minutes and can be consumed once.
 
-Verify the migration on a fresh Zakra site using Describe → Designs → Generate → Preview → Import. Check that progress appears during generation, the generated content is applied locally, and a subsequent request reuses the registration. Quota errors should retain their message and retry delay when supplied.
+Test the feature on a fresh Zakra site using Describe → Designs → Generate → Preview → Import. Check that progress appears during generation, the generated content is applied locally, and a subsequent request reuses the registration. Quota errors should retain their message and retry delay when supplied.

@@ -7,15 +7,8 @@ use WP_REST_Response;
 defined( 'ABSPATH' ) || exit;
 
 class AiGateway {
-	public static function enabled() {
-		return defined( 'TDI_AI_GATEWAY_URL' ) && TDI_AI_GATEWAY_URL;
-	}
-
 	public static function url( $operation ) {
-		if ( self::enabled() ) {
-			return untrailingslashit( TDI_AI_GATEWAY_URL ) . '/ai/v1/starter-sites/' . $operation;
-		}
-		return untrailingslashit( TDI_AI_API_BASE ) . '/api/' . $operation;
+		return untrailingslashit( TDI_AI_GATEWAY_URL ) . '/ai/v1/starter-sites/' . $operation;
 	}
 
 	public static function verify( $request ) {
@@ -39,9 +32,6 @@ class AiGateway {
 	 */
 	public static function token( $rejected = null ) {
 		global $wpdb;
-		if ( ! self::enabled() ) {
-			return '';
-		}
 
 		$scope  = hash( 'sha256', untrailingslashit( TDI_AI_GATEWAY_URL ) . '|' . home_url() );
 		$option = 'themegrill_demo_importer_ai_token_' . $scope;

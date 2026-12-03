@@ -325,10 +325,11 @@ class AiController {
 			if ( $token instanceof WP_REST_Response ) {
 				return $token;
 			}
-			$headers = array( 'Content-Type' => 'application/json', 'Accept' => $stream ? 'application/x-ndjson' : 'application/json' );
-			if ( '' !== $token ) {
-				$headers['X-TG-Token'] = $token;
-			}
+			$headers = array(
+				'Content-Type' => 'application/json',
+				'Accept'       => $stream ? 'application/x-ndjson' : 'application/json',
+				'X-TG-Token'   => $token,
+			);
 			$url = AiGateway::url( $operation );
 			if ( $stream ) {
 				$response = $this->stream( $url, $body, $headers );
@@ -345,7 +346,7 @@ class AiController {
 			}
 
 			$data = $response->get_data();
-			if ( ! $token || 401 !== $response->get_status() || ! in_array( $data['detail'] ?? null, array( 'Invalid token', 'Token expired — please re-register' ), true ) ) {
+			if ( 401 !== $response->get_status() || ! in_array( $data['detail'] ?? null, array( 'Invalid token', 'Token expired — please re-register' ), true ) ) {
 				break;
 			}
 			$rejected = $token;
