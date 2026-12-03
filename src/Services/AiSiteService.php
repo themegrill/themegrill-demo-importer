@@ -50,7 +50,7 @@ class AiSiteService {
 	 * @return bool
 	 */
 	public static function is_supported() {
-		return defined( 'TDI_AI_API_BASE' ) && TDI_AI_API_BASE && self::THEME === get_template();
+		return self::THEME === get_template() && ( AiGateway::enabled() || ( defined( 'TDI_AI_API_BASE' ) && TDI_AI_API_BASE ) );
 	}
 
 	/**
