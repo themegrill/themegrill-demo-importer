@@ -114,7 +114,7 @@ class Stats {
 	public function restore_deactivation_labels( $labels ) {
 		if ( null !== $this->sdk_uninstall_labels ) {
 			\ThemeGrillSDK\Loader::$labels['uninstall'] = $this->sdk_uninstall_labels;
-			$this->sdk_uninstall_labels = null;
+			$this->sdk_uninstall_labels                 = null;
 		}
 
 		return $labels;
