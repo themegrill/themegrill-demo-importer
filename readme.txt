@@ -36,6 +36,7 @@ Yes you can! Join in on our [GitHub repository](https://github.com/themegrill/th
 = 2.1.6 - 10-12-2026 =
 * Tweak - Updated the ThemeGrill SDK to 1.0.7.
 * Tweak - WordPress 7.2 compatibility.
+* Fix - Other ThemeGrill plugins' deactivation popups showed Starter Templates' heading and reasons.
 
 = 2.1.5 - 27-11-2026 =
 * Tweak - Updated the ThemeGrill SDK to 1.0.6.
