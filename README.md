@@ -19,3 +19,11 @@ Support requests in issues on this repository will be closed on sight.
 ## Contributing to Starter Templates & Sites Pack by ThemeGrill
 
 If you have a patch or have stumbled upon an issue with Starter Templates & Sites Pack by ThemeGrill, you can contribute this back to the code. Please read our [contributor guidelines](https://github.com/themegrill/themegrill-demo-importer/blob/master/.github/CONTRIBUTING.md) for more information how you can do this.
+
+## Build with AI through ThemeGrill AI Cloud
+
+Build with AI uses the ThemeGrill AI Cloud gateway at `https://ai.themegrill.com` automatically on Zakra sites. For local development, you can set `TDI_AI_GATEWAY_URL` in `wp-config.php` to a different gateway base URL.
+
+On the first AI request, the plugin registers the site as `starter-sites` and stores its site token in a non-autoloaded WordPress option. In production the gateway must be able to reach `/wp-json/starter-sites/v1/gateway-verify` on the site's registered domain. This requires a publicly reachable WordPress REST endpoint at that path. A registration challenge expires in five minutes and can be consumed once.
+
+Test the feature on a fresh Zakra site using Describe → Designs → Generate → Preview → Import. Check that progress appears during generation, the generated content is applied locally, and a subsequent request reuses the registration. Quota errors should retain their message and retry delay when supplied.

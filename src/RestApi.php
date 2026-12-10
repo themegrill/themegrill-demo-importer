@@ -6,6 +6,7 @@ use ThemeGrill\Demo\Importer\Controllers\AiController;
 use ThemeGrill\Demo\Importer\Controllers\ImportController;
 use ThemeGrill\Demo\Importer\Controllers\SiteController;
 use ThemeGrill\Demo\Importer\Services\AiSiteService;
+use ThemeGrill\Demo\Importer\Services\AiGateway;
 use ThemeGrill\Demo\Importer\Traits\Singleton;
 use ThemeGrill\Demo\Importer\Validators\DemoConfigValidator;
 use WP_Error;
@@ -123,6 +124,16 @@ class RestApi {
 						),
 					),
 				),
+			)
+		);
+
+		register_rest_route(
+			'starter-sites/v1',
+			'/gateway-verify',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( AiGateway::class, 'verify' ),
+				'permission_callback' => '__return_true',
 			)
 		);
 

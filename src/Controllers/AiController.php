@@ -8,6 +8,7 @@
 namespace ThemeGrill\Demo\Importer\Controllers;
 
 use ThemeGrill\Demo\Importer\Services\AiSiteService;
+use ThemeGrill\Demo\Importer\Services\AiGateway;
 use WP_REST_Request;
 use WP_REST_Response;
 
@@ -28,7 +29,7 @@ class AiController {
 	 * @return WP_REST_Response
 	 */
 	public function designs( $request ) {
-		return $this->forward( '/api/designs', $this->describe_body( $request->get_json_params() ) );
+		return $this->forward( 'designs', $this->describe_body( $request->get_json_params() ) );
 	}
 
 	/**
@@ -50,11 +51,7 @@ class AiController {
 			$this->primary_color( $params )
 		);
 
-		if ( ! function_exists( 'curl_init' ) ) {
-			return $this->forward( '/api/generate', $body );
-		}
-
-		$this->stream( '/api/generate', $body );
+		return $this->forward( 'generate', $body, function_exists( 'curl_init' ) );
 	}
 
 	/**
@@ -100,7 +97,7 @@ class AiController {
 		$params = $request->get_json_params();
 
 		return $this->forward(
-			'/api/regenerate-section',
+			'regenerate-section',
 			array(
 				'generationId' => sanitize_text_field( $params['generationId'] ?? '' ),
 				'page'         => sanitize_key( $params['page'] ?? '' ),
@@ -122,7 +119,7 @@ class AiController {
 		$params = $request->get_json_params();
 
 		return $this->forward(
-			'/api/switch-demo',
+			'switch-demo',
 			array_merge(
 				array(
 					'generationId' => sanitize_text_field( $params['generationId'] ?? '' ),
@@ -145,7 +142,7 @@ class AiController {
 		$params = $request->get_json_params();
 
 		return $this->forward(
-			'/api/color-map',
+			'color-map',
 			array(
 				'demoSlug'     => sanitize_key( isset( $params['demoSlug'] ) ? (string) $params['demoSlug'] : '' ),
 				'primaryColor' => (string) sanitize_hex_color( isset( $params['primaryColor'] ) ? (string) $params['primaryColor'] : '' ),
@@ -167,7 +164,7 @@ class AiController {
 		$params = $request->get_json_params();
 
 		return $this->forward(
-			'/api/preview',
+			'preview',
 			array(
 				'demoSlug' => sanitize_key( isset( $params['demoSlug'] ) ? (string) $params['demoSlug'] : '' ),
 				'page'     => sanitize_key( isset( $params['page'] ) ? (string) $params['page'] : 'home' ),
@@ -321,125 +318,101 @@ class AiController {
 		return new WP_REST_Response( $result, 200 );
 	}
 
-	/**
-	 * Backend URL for an API path.
-	 *
-	 * @param string $path API path, e.g. /api/generate.
-	 * @return string
-	 */
-	private function url( $path ) {
-		return untrailingslashit( TDI_AI_API_BASE ) . $path;
-	}
-
-	/**
-	 * Headers sent to the backend.
-	 *
-	 * @param string $accept Accept header value.
-	 * @return array
-	 */
-	private function headers( $accept = 'application/json' ) {
-		return array(
-			'Content-Type' => 'application/json',
-			'Accept'       => $accept,
-		);
-	}
-
-	/**
-	 * Error body in the backend's own shape, so the UI handles both alike.
-	 *
-	 * @return array
-	 */
-	private function unreachable_error() {
-		return array(
-			'error' => array(
-				'code'    => 'NETWORK_ERROR',
-				'message' => __( 'This site could not reach the AI service. Please try again shortly.', 'themegrill-demo-importer' ),
-			),
-		);
-	}
-
-	/**
-	 * Forward a JSON request and relay the backend's status and body.
-	 *
-	 * @param string $path API path.
-	 * @param array  $body Request body.
-	 * @return WP_REST_Response
-	 */
-	private function forward( $path, $body ) {
-		$response = wp_remote_post(
-			$this->url( $path ),
-			array(
-				'headers' => $this->headers(),
-				'body'    => wp_json_encode( $body ),
-				'timeout' => 90,
-			)
-		);
-
-		if ( is_wp_error( $response ) ) {
-			return new WP_REST_Response( $this->unreachable_error(), 502 );
-		}
-
-		$data = json_decode( wp_remote_retrieve_body( $response ), true );
-
-		return new WP_REST_Response(
-			is_array( $data ) ? $data : $this->unreachable_error(),
-			is_array( $data ) ? wp_remote_retrieve_response_code( $response ) : 502
-		);
-	}
-
-	/**
-	 * Relay the backend's NDJSON progress stream to the browser as it arrives.
-	 *
-	 * The WordPress HTTP API buffers whole responses, so this uses cURL directly.
-	 *
-	 * @param string $path API path.
-	 * @param array  $body Request body.
-	 */
-	private function stream( $path, $body ) {
-		$headers = array();
-		foreach ( $this->headers( 'application/x-ndjson' ) as $name => $value ) {
-			$headers[] = $name . ': ' . $value;
-		}
-
-		while ( ob_get_level() ) {
-			ob_end_clean();
-		}
-
-		// Copy the backend's status and content type before the first body byte.
-		$started = false;
-		$start   = function ( $handle ) use ( &$started ) {
-			if ( $started ) {
-				return;
+	private function forward( $operation, $body, $stream = false ) {
+		$rejected = null;
+		for ( $attempt = 0; $attempt < 2; ++$attempt ) {
+			$token = AiGateway::token( $rejected );
+			if ( $token instanceof WP_REST_Response ) {
+				return $token;
 			}
-			$started = true;
-			status_header( (int) curl_getinfo( $handle, CURLINFO_RESPONSE_CODE ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_getinfo -- Streaming relay, see method doc.
-			header( 'Content-Type: ' . ( curl_getinfo( $handle, CURLINFO_CONTENT_TYPE ) ? curl_getinfo( $handle, CURLINFO_CONTENT_TYPE ) : 'application/json' ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_getinfo -- Streaming relay, see method doc.
-			header( 'Cache-Control: no-cache, no-transform' );
-			header( 'X-Accel-Buffering: no' );
-		};
+			$headers = array(
+				'Content-Type' => 'application/json',
+				'Accept'       => $stream ? 'application/x-ndjson' : 'application/json',
+				'X-TG-Token'   => $token,
+			);
+			$url = AiGateway::url( $operation );
+			if ( $stream ) {
+				$response = $this->stream( $url, $body, $headers );
+			} else {
+				$response = AiGateway::from_http(
+					wp_remote_post(
+						$url,
+						array(
+							'headers' => $headers, 'body' => wp_json_encode( $body ),
+							'timeout' => 180, 'redirection' => 0,
+						)
+					)
+				);
+			}
 
-		$handle = curl_init( $this->url( $path ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_init -- Streaming relay, see method doc.
-		curl_setopt_array( // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt_array -- Streaming relay, see method doc.
+			$data = $response->get_data();
+			if ( 401 !== $response->get_status() || ! in_array( $data['detail'] ?? null, array( 'Invalid token', 'Token expired — please re-register' ), true ) ) {
+				break;
+			}
+			$rejected = $token;
+		}
+		return AiGateway::normalize( $response );
+	}
+
+	private function stream( $url, $body, $headers ) {
+		$lines = array();
+		foreach ( $headers as $name => $value ) {
+			$lines[] = $name . ': ' . $value;
+		}
+		$handle = curl_init( $url );
+		if ( false === $handle ) {
+			return AiGateway::error( 502, __( 'Could not start the AI request.', 'themegrill-demo-importer' ) );
+		}
+
+		$started     = false;
+		$buffer      = '';
+		$retry_after = '';
+		curl_setopt_array(
 			$handle,
 			array(
-				CURLOPT_POST          => true,
-				CURLOPT_POSTFIELDS    => wp_json_encode( $body ),
-				CURLOPT_HTTPHEADER    => $headers,
-				CURLOPT_TIMEOUT       => 120,
-				CURLOPT_WRITEFUNCTION => function ( $handle, $chunk ) use ( $start ) {
-					$start( $handle );
-					echo $chunk; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Raw NDJSON relayed from the AI backend.
+				CURLOPT_POST           => true,
+				CURLOPT_POSTFIELDS     => wp_json_encode( $body ),
+				CURLOPT_HTTPHEADER     => $lines,
+				CURLOPT_TIMEOUT        => 180,
+				CURLOPT_CONNECTTIMEOUT => 10,
+				CURLOPT_HEADERFUNCTION => function ( $handle, $line ) use ( &$retry_after ) {
+					if ( 0 === stripos( $line, 'Retry-After:' ) ) {
+						$retry_after = trim( substr( $line, strlen( 'Retry-After:' ) ) );
+					}
+					return strlen( $line );
+				},
+				CURLOPT_WRITEFUNCTION  => function ( $handle, $chunk ) use ( &$started, &$buffer ) {
+					$status = curl_getinfo( $handle, CURLINFO_RESPONSE_CODE );
+					$type   = (string) curl_getinfo( $handle, CURLINFO_CONTENT_TYPE );
+					if ( $status < 200 || $status >= 300 || 0 !== stripos( $type, 'application/x-ndjson' ) ) {
+						$buffer .= $chunk;
+						return strlen( $chunk );
+					}
+					if ( ! $started ) {
+						while ( ob_get_level() && ob_end_clean() ) {
+							continue;
+						}
+						status_header( $status );
+						header( 'Content-Type: application/x-ndjson; charset=utf-8' );
+						header( 'Cache-Control: no-cache, no-transform' );
+						header( 'X-Accel-Buffering: no' );
+						$started = true;
+					}
+					echo $chunk; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- NDJSON stream for the same-origin client.
 					flush();
 					return strlen( $chunk );
 				},
 			)
 		);
-
-		if ( false === curl_exec( $handle ) && ! $started ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_exec -- Streaming relay, see method doc.
-			status_header( 502 );
-			header( 'Content-Type: application/json' );
-			echo wp_json_encode( $this->unreachable_error() );
+		$ok     = curl_exec( $handle );
+		$status = curl_getinfo( $handle, CURLINFO_RESPONSE_CODE );
+		curl_close( $handle );
+		if ( $started ) {
+			exit;
 		}
-		exit;
+		if ( false === $ok ) {
+			return AiGateway::error( 502, __( 'This site could not reach the AI service.', 'themegrill-demo-importer' ) );
+		}
+		return AiGateway::decode( $status, $buffer, $retry_after );
 	}
 }
