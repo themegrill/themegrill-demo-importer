@@ -12,7 +12,7 @@ class App {
 	 *
 	 * @var string
 	 */
-	public $version = '2.1.5';
+	public $version = '2.1.6';
 
 	/**
 	 * Initialize the application
