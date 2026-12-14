@@ -11,6 +11,23 @@ class AiGateway {
 		return untrailingslashit( TDI_AI_GATEWAY_URL ) . '/ai/v1/starter-sites/' . $operation;
 	}
 
+	/**
+	 * Headers that let the gateway verify the Zakra Pro license of this site.
+	 *
+	 * @return array Empty when Zakra Pro is not active or not connected to Freemius.
+	 */
+	public static function license_headers() {
+		$fs   = class_exists( 'FS_ZakraTheme' ) ? \FS_ZakraTheme::freemius() : null;
+		$site = $fs ? $fs->get_site() : null;
+		if ( ! is_object( $site ) || empty( $site->id ) ) {
+			return array();
+		}
+		return array(
+			'X-Theme'            => 'zakra-pro',
+			'X-Theme-Install-Id' => (string) $site->id,
+		);
+	}
+
 	public static function verify( $request ) {
 		$token = $request->get_param( 'token' );
 		$valid = false;

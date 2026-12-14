@@ -329,7 +329,7 @@ class AiController {
 				'Content-Type' => 'application/json',
 				'Accept'       => $stream ? 'application/x-ndjson' : 'application/json',
 				'X-TG-Token'   => $token,
-			);
+			) + AiGateway::license_headers();
 			$url = AiGateway::url( $operation );
 			if ( $stream ) {
 				$response = $this->stream( $url, $body, $headers );
