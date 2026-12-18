@@ -149,19 +149,19 @@ const ImportScreen = () => {
 					{__('Your pages, brand colors, fonts and copy are in place. Fine-tune anything in the block editor or the Customizer.', 'themegrill-demo-importer')}
 				</p>
 				<div className="flex flex-wrap justify-center gap-3">
-					<Button asChild className={cn(primaryButtonClass, 'h-11 px-6 gap-2 no-underline')}>
+					<Button asChild className={cn(primaryButtonClass, 'box-border h-11 px-6 gap-2 no-underline hover:text-white focus:text-white active:text-white')}>
 						<a href={localizedData.siteUrl || origin} target="_blank" rel="noreferrer">
 							<ExternalLink size={16} />
 							{__('View site', 'themegrill-demo-importer')}
 						</a>
 					</Button>
-					<Button asChild variant="outline" className={cn(outlineButtonClass, 'h-11 px-6 gap-2 no-underline')}>
+					<Button asChild variant="outline" className={cn(outlineButtonClass, 'box-border h-11 px-6 gap-2 no-underline hover:text-[#383838] focus:text-[#383838] active:text-[#383838]')}>
 						<a href={`${origin}/wp-admin/customize.php`}>
 							<Paintbrush size={16} />
 							{__('Customize', 'themegrill-demo-importer')}
 						</a>
 					</Button>
-					<Button type="button" variant="outline" onClick={() => dispatch({ type: 'RESET' })} className={cn(outlineButtonClass, 'h-11 px-6 gap-2')}>
+					<Button type="button" variant="outline" onClick={() => dispatch({ type: 'RESET' })} className={cn(outlineButtonClass, 'box-border h-11 px-6 gap-2')}>
 						<Sparkles size={16} />
 						{__('Generate another', 'themegrill-demo-importer')}
 					</Button>
