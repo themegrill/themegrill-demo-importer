@@ -29,6 +29,10 @@ const THEMEGRILL_BASE_URL = 'https://api.themegrill.com/demos';
 const ZAKRA_BASE_URL      = 'https://api.themegrill.com/zakra';
 const TGDM_NAMESPACE      = '/wp-json/themegrill-demos/v1';
 
+if ( ! defined( 'TDI_AI_GATEWAY_URL' ) ) {
+	define( 'TDI_AI_GATEWAY_URL', 'https://ai.themegrill.com' );
+}
+
 if ( version_compare( PHP_VERSION, '7.4', '<' ) ) {
 	add_action(
 		'admin_notices',

@@ -3,6 +3,7 @@
 namespace ThemeGrill\Demo\Importer;
 
 use ThemeGrill\Demo\Importer\Importers\WXRImporter;
+use ThemeGrill\Demo\Importer\Services\AiSiteService;
 use ThemeGrill\Demo\Importer\Traits\Singleton;
 
 class Admin {
@@ -447,6 +448,10 @@ class Admin {
 	 * previewImage is empty. Fallback uses resources/{theme_slug}/{slug}/screenshot.jpg
 	 * by default; per-theme overrides handle cases where the repo folder name
 	 * differs from the API slug.
+	 *
+	 * To change a demo's thumbnail, update its `previewImage` on the demos API
+	 * (e.g. https://api.themegrill.com/zakra/wp-json/themegrill-demos/v1/sites),
+	 * not here. Use a 768x903 image hosted on the demo site.
 	 */
 	public static function apply_thumbnail_fallbacks( $demos ) {
 		$old_base = 'https://d1sb0nhp4t2db4.cloudfront.net';
@@ -611,6 +616,16 @@ class Admin {
 			'zakra_pro_installed' => $is_installed_zakra_pro,
 			'zakra_pro_activated' => $is_active_zakra_pro,
 		);
+
+		// Build with AI goes through this site's REST proxy and only supports Zakra for now.
+		if ( AiSiteService::is_supported() ) {
+			$localized_data['ai'] = array(
+				'restUrl' => esc_url_raw( rest_url( 'tg-demo-importer/v1/ai/' ) ),
+				'nonce'   => wp_create_nonce( 'wp_rest' ),
+			);
+		} else {
+			$localized_data['ai'] = array( 'enabled' => false );
+		}
 
 		return $localized_data;
 	}

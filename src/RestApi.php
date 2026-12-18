@@ -2,8 +2,11 @@
 
 namespace ThemeGrill\Demo\Importer;
 
+use ThemeGrill\Demo\Importer\Controllers\AiController;
 use ThemeGrill\Demo\Importer\Controllers\ImportController;
 use ThemeGrill\Demo\Importer\Controllers\SiteController;
+use ThemeGrill\Demo\Importer\Services\AiSiteService;
+use ThemeGrill\Demo\Importer\Services\AiGateway;
 use ThemeGrill\Demo\Importer\Traits\Singleton;
 use ThemeGrill\Demo\Importer\Validators\DemoConfigValidator;
 use WP_Error;
@@ -120,6 +123,66 @@ class RestApi {
 							'default' => false,
 						),
 					),
+				),
+			)
+		);
+
+		register_rest_route(
+			'starter-sites/v1',
+			'/gateway-verify',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( AiGateway::class, 'verify' ),
+				'permission_callback' => '__return_true',
+			)
+		);
+
+		if ( AiSiteService::is_supported() ) {
+			$this->register_ai_endpoints();
+		}
+	}
+
+	/**
+	 * Register the Build with AI proxy endpoints.
+	 */
+	private function register_ai_endpoints() {
+		$controller = new AiController();
+		$routes     = array(
+			'/ai/designs'            => 'designs',
+			'/ai/generate'           => 'generate',
+			'/ai/regenerate-section' => 'regenerate_section',
+			'/ai/switch-demo'        => 'switch_demo',
+			'/ai/apply'              => 'apply',
+			'/ai/color-map'          => 'color_map',
+			'/ai/preview'            => 'preview',
+		);
+
+		foreach ( $routes as $route => $method ) {
+			register_rest_route(
+				$this->namespace,
+				$route,
+				array(
+					array(
+						'methods'             => 'POST',
+						'callback'            => array( $controller, $method ),
+						'permission_callback' => function () {
+							return current_user_can( 'manage_options' );
+						},
+					),
+				)
+			);
+		}
+
+		register_rest_route(
+			$this->namespace,
+			'/ai/prepare-theme',
+			array(
+				array(
+					'methods'             => 'POST',
+					'callback'            => array( $controller, 'prepare_theme' ),
+					'permission_callback' => function () {
+						return current_user_can( 'install_themes' ) && current_user_can( 'switch_themes' );
+					},
 				),
 			)
 		);
