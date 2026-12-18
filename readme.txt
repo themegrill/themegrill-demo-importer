@@ -33,6 +33,9 @@ Bugs can be reported either in our support forum or preferably on the [GitHub re
 Yes you can! Join in on our [GitHub repository](https://github.com/themegrill/themegrill-demo-importer/) :)
 
 == Changelog ==
+= 2.1.7 - TBD =
+* Fix - Himalayas slider showing no slides after import because its page IDs were not remapped.
+
 = 2.1.6 - 10-12-2026 =
 * Tweak - Updated the ThemeGrill SDK to 1.0.7.
 * Tweak - WordPress 7.2 compatibility.
