@@ -14,11 +14,14 @@ class AiGateway {
 	/**
 	 * Headers that let the gateway verify the Zakra Pro license of this site.
 	 *
-	 * @return array Empty when Zakra Pro is not active or not connected to Freemius.
+	 * @return array Empty when Zakra Pro is not active or has no active license.
 	 */
 	public static function license_headers() {
-		$fs   = class_exists( 'FS_ZakraTheme' ) ? \FS_ZakraTheme::freemius() : null;
-		$site = $fs ? $fs->get_site() : null;
+		$fs = class_exists( 'FS_ZakraTheme' ) ? \FS_ZakraTheme::freemius() : null;
+		if ( ! $fs || ! $fs->has_active_valid_license() ) {
+			return array();
+		}
+		$site = $fs->get_site();
 		if ( ! is_object( $site ) || empty( $site->id ) ) {
 			return array();
 		}
