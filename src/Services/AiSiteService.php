@@ -43,14 +43,14 @@ class AiSiteService {
 	private $stock_images = array();
 
 	/**
-	 * Whether Build with AI can run: a backend is set and Zakra (or a child theme) is active.
+	 * Whether Zakra or a Zakra child theme is active.
 	 *
 	 * @since 2.2.0
 	 *
 	 * @return bool
 	 */
 	public static function is_supported() {
-		return defined( 'TDI_AI_API_BASE' ) && TDI_AI_API_BASE && self::THEME === get_template();
+		return self::THEME === get_template();
 	}
 
 	/**
