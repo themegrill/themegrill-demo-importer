@@ -1,10 +1,22 @@
 // Step 2: every design, closest to the described business first. The user
 // picks one and the site is generated from it.
 import { __, sprintf } from '@wordpress/i18n';
-import { AlertCircle, ArrowLeft, Check, Eye, Loader2, RotateCcw, X } from 'lucide-react';
+import {
+	AlertCircle,
+	ArrowLeft,
+	Check,
+	Eye,
+	LayoutTemplate,
+	Loader2,
+	Lock,
+	RotateCcw,
+	X,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../components/ui/Button';
+import { themes } from '../../lib/themes';
 import { cn } from '../../lib/utils';
+import { useLocalizedData } from '../../LocalizedDataContext';
 import { getAiClient } from '../api/client';
 import { AiApiError, toAiApiError } from '../api/errors';
 import { outlineButtonClass, primaryButtonClass } from '../components/fields';
@@ -38,6 +50,33 @@ const ProBadge = () => (
 	</span>
 );
 
+// Pro designs only import with Zakra Pro active, so they link there instead of using a generation.
+const RequiresPro = ({ className }: { className: string }) => {
+	const { localizedData } = useLocalizedData();
+	const installed = localizedData.zakra_pro_installed;
+	const href = installed
+		? `${window.location.origin}/wp-admin/plugins.php`
+		: themes.find((theme) => theme.slug === 'zakra')?.pricing_link;
+
+	return (
+		<Button
+			asChild
+			className={cn(
+				primaryButtonClass,
+				className,
+				'box-border no-underline hover:text-white focus:text-white active:text-white',
+			)}
+		>
+			<a href={href} target="_blank" rel="noreferrer">
+				<Lock size={14} />
+				{installed
+					? __('Activate Pro', 'themegrill-demo-importer')
+					: __('Get Pro', 'themegrill-demo-importer')}
+			</a>
+		</Button>
+	);
+};
+
 // The design of the site in the preview, when coming back to pick again.
 const CurrentBadge = () => (
 	<span className="absolute top-2 left-2 px-2 py-[2px] rounded text-[11px] font-semibold uppercase tracking-wide bg-[#2563EB] text-white">
@@ -48,69 +87,90 @@ const CurrentBadge = () => (
 const DesignCard = ({
 	design,
 	current,
+	locked,
 	onPreview,
 	onSelect,
 }: {
 	design: DesignOption;
 	current: boolean;
+	locked: boolean;
 	onPreview: () => void;
 	onSelect: () => void;
-}) => (
-	<div className="group flex flex-col rounded-lg border border-solid border-[#E9E9E9] bg-white overflow-hidden hover:border-[#B9CDF9] hover:shadow-[0_4px_16px_rgba(15,23,42,0.08)] transition">
-		<button
-			type="button"
-			onClick={onSelect}
-			aria-label={sprintf(
-				/* translators: %s: design name. */
-				__('Use the %s design', 'themegrill-demo-importer'),
-				design.name,
-			)}
-			className="relative block p-0 border-0 bg-[#F1F5F9] cursor-pointer aspect-[4/3] overflow-hidden"
-		>
-			{design.thumbnail && (
-				<img
-					src={design.thumbnail}
-					alt=""
-					loading="lazy"
-					className="block w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
-				/>
-			)}
-			{current && <CurrentBadge />}
-			{design.premium && <ProBadge />}
-		</button>
-		<div className="flex items-center justify-between gap-2 px-3 py-[10px]">
-			<span className="text-[14px] font-medium text-[#1F1F1F] truncate">{design.name}</span>
-			<div className="flex shrink-0 gap-1">
-				{design.demoUrl && (
-					<Button
-						type="button"
-						variant="outline"
-						onClick={onPreview}
-						className={cn(outlineButtonClass, 'h-8 px-2 gap-1 text-[13px]')}
-					>
-						<Eye size={14} />
-						{__('Preview', 'themegrill-demo-importer')}
-					</Button>
+}) => {
+	const [imageFailed, setImageFailed] = useState(false);
+
+	return (
+		<div className="group flex flex-col rounded-lg border border-solid border-[#E9E9E9] bg-white overflow-hidden hover:border-[#B9CDF9] hover:shadow-[0_4px_16px_rgba(15,23,42,0.08)] transition">
+			<button
+				type="button"
+				onClick={locked ? onPreview : onSelect}
+				disabled={locked && !design.demoUrl}
+				aria-label={sprintf(
+					/* translators: %s: design name. */
+					locked
+						? __('Preview the %s design', 'themegrill-demo-importer')
+						: __('Use the %s design', 'themegrill-demo-importer'),
+					design.name,
 				)}
-				<Button
-					type="button"
-					onClick={onSelect}
-					className={cn(primaryButtonClass, 'h-8 px-3 text-[13px]')}
-				>
-					{__('Use', 'themegrill-demo-importer')}
-				</Button>
+				className="relative block p-0 border-0 bg-[#F1F5F9] cursor-pointer aspect-[4/3] overflow-hidden"
+			>
+				{design.thumbnail && !imageFailed ? (
+					<img
+						src={design.thumbnail}
+						alt=""
+						loading="lazy"
+						onError={() => setImageFailed(true)}
+						className="block w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
+					/>
+				) : (
+					<span className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center text-[15px] font-medium text-[#6B6B6B]">
+						<LayoutTemplate size={28} strokeWidth={1.5} aria-hidden="true" />
+						{design.name}
+					</span>
+				)}
+				{current && <CurrentBadge />}
+				{design.premium && <ProBadge />}
+			</button>
+			<div className="flex items-center justify-between gap-2 px-3 py-[10px]">
+				<span className="text-[14px] font-medium text-[#1F1F1F] truncate">{design.name}</span>
+				<div className="flex shrink-0 gap-1">
+					{design.demoUrl && (
+						<Button
+							type="button"
+							variant="outline"
+							onClick={onPreview}
+							className={cn(outlineButtonClass, 'h-8 px-2 gap-1 text-[13px]')}
+						>
+							<Eye size={14} />
+							{__('Preview', 'themegrill-demo-importer')}
+						</Button>
+					)}
+					{locked ? (
+						<RequiresPro className="h-8 px-3 gap-1 text-[13px]" />
+					) : (
+						<Button
+							type="button"
+							onClick={onSelect}
+							className={cn(primaryButtonClass, 'h-8 px-3 text-[13px]')}
+						>
+							{__('Use', 'themegrill-demo-importer')}
+						</Button>
+					)}
+				</div>
 			</div>
 		</div>
-	</div>
-);
+	);
+};
 
 // The live demo in an iframe, so the whole design can be scrolled through.
 const PreviewModal = ({
 	design,
+	locked,
 	onClose,
 	onSelect,
 }: {
 	design: DesignOption;
+	locked: boolean;
 	onClose: () => void;
 	onSelect: () => void;
 }) => {
@@ -137,14 +197,18 @@ const PreviewModal = ({
 				<div className="flex items-center justify-between gap-3 px-4 py-3 border-0 border-b border-solid border-[#E9E9E9]">
 					<span className="text-[15px] font-medium text-[#1F1F1F] truncate">{design.name}</span>
 					<div className="flex gap-2 shrink-0">
-						<Button
-							type="button"
-							onClick={onSelect}
-							className={cn(primaryButtonClass, 'h-9 px-4 gap-2 text-[14px]')}
-						>
-							<Check size={16} />
-							{__('Use this design', 'themegrill-demo-importer')}
-						</Button>
+						{locked ? (
+							<RequiresPro className="h-9 px-4 gap-2 text-[14px]" />
+						) : (
+							<Button
+								type="button"
+								onClick={onSelect}
+								className={cn(primaryButtonClass, 'h-9 px-4 gap-2 text-[14px]')}
+							>
+								<Check size={16} />
+								{__('Use this design', 'themegrill-demo-importer')}
+							</Button>
+						)}
 						<Button
 							type="button"
 							variant="outline"
@@ -187,7 +251,9 @@ const SkeletonGrid = () => (
 
 const DesignScreen = () => {
 	const { state, dispatch } = useAiFlow();
+	const { localizedData } = useLocalizedData();
 	const { form, designs, pkg } = state;
+	const isLocked = (design: DesignOption) => !!design.premium && !localizedData.zakra_pro_activated;
 	const [error, setError] = useState<AiApiError | null>(null);
 	const [attempt, setAttempt] = useState(0);
 	const [preview, setPreview] = useState<DesignOption | null>(null);
@@ -215,6 +281,7 @@ const DesignScreen = () => {
 	useEffect(() => headingRef.current?.focus(), []);
 
 	const select = (design: DesignOption) => {
+		if (isLocked(design)) return;
 		dispatch({ type: 'UPDATE_FORM', patch: { demoSlug: design.slug, briefId: designs?.briefId } });
 		dispatch({ type: 'SET_STAGE', stage: 'generating' });
 	};
@@ -322,6 +389,7 @@ const DesignScreen = () => {
 												key={design.slug}
 												design={design}
 												current={!!pkg && design.slug === pkg.demo.slug}
+												locked={isLocked(design)}
 												onPreview={() => setPreview(design)}
 												onSelect={() => select(design)}
 											/>
@@ -337,6 +405,7 @@ const DesignScreen = () => {
 			{preview && (
 				<PreviewModal
 					design={preview}
+					locked={isLocked(preview)}
 					onClose={() => setPreview(null)}
 					onSelect={() => select(preview)}
 				/>
