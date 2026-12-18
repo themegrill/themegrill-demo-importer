@@ -4,7 +4,7 @@ Tags: themegrill, theme demos, demo, importer, one click import
 Requires at least: 5.7
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.1.6
+Stable tag: 2.1.7
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -33,8 +33,9 @@ Bugs can be reported either in our support forum or preferably on the [GitHub re
 Yes you can! Join in on our [GitHub repository](https://github.com/themegrill/themegrill-demo-importer/) :)
 
 == Changelog ==
-= 2.1.7 - TBD =
-* Fix - Himalayas slider showing no slides after import because its page IDs were not remapped.
+= 2.1.7 - 18-12-2026 =
+* Feature - Build with AI.
+* Fix - Himalayas slider was empty after importing a demo.
 
 = 2.1.6 - 10-12-2026 =
 * Tweak - Updated the ThemeGrill SDK to 1.0.7.

@@ -1,4 +1,8 @@
 == Changelog ==
+= 2.1.7 - 18-12-2026 =
+* Feature - Build with AI.
+* Fix - Himalayas slider was empty after importing a demo.
+
 = 2.1.6 - 10-12-2026 =
 * Tweak - Updated the ThemeGrill SDK to 1.0.7.
 * Tweak - WordPress 7.2 compatibility.
