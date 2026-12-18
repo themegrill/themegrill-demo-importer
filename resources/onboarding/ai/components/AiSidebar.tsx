@@ -4,7 +4,7 @@ import { Check, Sparkles, X } from 'lucide-react';
 import logo from '../../assets/images/starter-template-logo.png';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/ui/Tooltip';
 import { cn } from '../../lib/utils';
-import { AiStage } from '../store/AiFlowContext';
+import { AiStage, useAiFlow } from '../store/AiFlowContext';
 
 export const FLOW_STEPS: { label: string; stages: AiStage[] }[] = [
 	{ label: __('Describe your site', 'themegrill-demo-importer'), stages: ['describe'] },
@@ -22,11 +22,37 @@ export const getStepIndex = (stage: AiStage) =>
 
 export const useBackToTemplates = () => {
 	const router = useRouter();
-	return () =>
+	const { state, dispatch } = useAiFlow();
+	return () => {
+		if (state.stage === 'importing') {
+			window.alert(
+				__(
+					'Your site is still being imported. Please wait until it finishes.',
+					'themegrill-demo-importer',
+				),
+			);
+			return;
+		}
+		if (state.stage === 'generating') {
+			const leave =
+				state.error ||
+				window.confirm(
+					__(
+						"Leave and lose this generation? It still counts toward today's limit.",
+						'themegrill-demo-importer',
+					),
+				);
+			if (!leave) {
+				return;
+			}
+			// Coming back to the generating stage would start a new generation.
+			dispatch({ type: 'SET_STAGE', stage: 'design' });
+		}
 		router.navigate({
 			to: '/',
 			search: { search: undefined, builder: undefined, category: undefined },
 		});
+	};
 };
 
 const AiSidebar = ({ stage }: { stage: AiStage }) => {

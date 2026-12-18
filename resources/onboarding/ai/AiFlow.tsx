@@ -8,7 +8,7 @@ import DesignScreen from './screens/DesignScreen';
 import GeneratingScreen from './screens/GeneratingScreen';
 import ImportScreen from './screens/ImportScreen';
 import PreviewScreen from './screens/PreviewScreen';
-import { AiFlowProvider, AiStage, useAiFlow } from './store/AiFlowContext';
+import { AiStage, useAiFlow } from './store/AiFlowContext';
 
 // Confirm, importing and success share one component so the import's state
 // survives the stage changes that drive the step indicator.
@@ -80,11 +80,7 @@ const AiFlow = () => {
 		document.documentElement.classList.remove('wp-toolbar');
 	}, []);
 
-	return (
-		<AiFlowProvider>
-			<AiFlowLayout />
-		</AiFlowProvider>
-	);
+	return <AiFlowLayout />;
 };
 
 export default AiFlow;

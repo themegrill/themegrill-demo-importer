@@ -44,7 +44,7 @@ const ImportScreen = () => {
 	});
 	const demo = demoQuery.data;
 
-	const [phase, setPhase] = useState<Phase>('confirm');
+	const [phase, setPhase] = useState<Phase>(state.stage === 'success' ? 'done' : 'confirm');
 	const [deselected, setDeselected] = useState<string[]>([]);
 	const [progress, setProgress] = useState(0);
 	const [current, setCurrent] = useState<Step['key'] | null>(null);

@@ -87,6 +87,13 @@ const GeneratingScreen = () => {
 	const controllerRef = useRef<AbortController | null>(null);
 
 	useEffect(() => {
+		if (error) return;
+		const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+		window.addEventListener('beforeunload', warn);
+		return () => window.removeEventListener('beforeunload', warn);
+	}, [error]);
+
+	useEffect(() => {
 		const controller = new AbortController();
 		controllerRef.current = controller;
 		dispatch({ type: 'SET_ERROR', error: null });

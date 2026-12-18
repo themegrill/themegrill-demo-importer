@@ -3,12 +3,14 @@ import { __ } from '@wordpress/i18n';
 import { LayoutGrid, Sparkles } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { getAiConfig } from '../config';
+import { useBackToTemplates } from './AiSidebar';
 
 type Mode = 'templates' | 'ai';
 
 // Switches between the template library and the Build with AI flow.
 const ModeTabs = ({ active }: { active: Mode }) => {
 	const router = useRouter();
+	const backToTemplates = useBackToTemplates();
 
 	if (!getAiConfig().enabled) {
 		return null;
@@ -16,11 +18,11 @@ const ModeTabs = ({ active }: { active: Mode }) => {
 
 	const go = (mode: Mode) => {
 		if (mode === active) return;
-		router.navigate(
-			mode === 'ai'
-				? { to: '/ai' }
-				: { to: '/', search: { search: undefined, builder: undefined, category: undefined } },
-		);
+		if (mode === 'templates') {
+			backToTemplates();
+			return;
+		}
+		router.navigate({ to: '/ai' });
 	};
 
 	const tabClass = (mode: Mode) =>

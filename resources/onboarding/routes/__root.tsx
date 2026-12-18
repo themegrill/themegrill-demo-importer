@@ -1,5 +1,5 @@
 import { Outlet, createRootRoute } from '@tanstack/react-router';
-import * as React from 'react';
+import { AiFlowProvider } from '../ai/store/AiFlowContext';
 
 export const Route = createRootRoute({
 	component: RootComponent,
@@ -7,8 +7,8 @@ export const Route = createRootRoute({
 
 function RootComponent() {
 	return (
-		<React.Fragment>
+		<AiFlowProvider>
 			<Outlet />
-		</React.Fragment>
+		</AiFlowProvider>
 	);
 }
