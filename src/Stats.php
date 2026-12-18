@@ -7,6 +7,13 @@ use ThemeGrill\Demo\Importer\Traits\Singleton;
 class Stats {
 	use Singleton;
 
+	/**
+	 * Shared SDK uninstall labels, kept while this plugin's popup renders.
+	 *
+	 * @var array|null
+	 */
+	private $sdk_uninstall_labels = null;
+
 	const FORMBRICKS_ENV_ID = 'TODO'; // Replace with real env ID before deploying.
 
 	protected function init() {
@@ -23,7 +30,8 @@ class Stats {
 		}
 
 		add_filter( 'themegrill_sdk_products', array( $this, 'register_product' ) );
-		add_action( 'init', array( $this, 'customize_deactivation_labels' ) );
+		add_filter( 'themegrill_demo_importer_feedback_deactivate_options', array( $this, 'apply_deactivation_labels' ) );
+		add_filter( 'themegrill-demo-importer_themeGrill_sdk_disclosure_content_labels', array( $this, 'restore_deactivation_labels' ) );
 
 		// Formbricks survey: only wire up when a real environment ID is configured.
 		// There is no survey for the demo importer yet, so leave it disabled —
@@ -54,13 +62,18 @@ class Stats {
 	}
 
 	/**
-	 * Override the uninstall survey heading and option labels for this plugin.
-	 * Runs on 'init' after the SDK has loaded its defaults into Loader::$labels.
+	 * Use this plugin's heading and reasons in its own deactivation popup.
+	 * The SDK labels are shared by every ThemeGrill product, so restore_deactivation_labels() puts them back.
+	 *
+	 * @param array $options Reason options for the popup.
+	 * @return array
 	 */
-	public function customize_deactivation_labels() {
+	public function apply_deactivation_labels( $options ) {
 		if ( ! class_exists( 'ThemeGrillSDK\Loader' ) ) {
-			return;
+			return $options;
 		}
+
+		$this->sdk_uninstall_labels = \ThemeGrillSDK\Loader::$labels['uninstall'];
 
 		\ThemeGrillSDK\Loader::$labels['uninstall']['heading_plugin'] = __(
 			'Why are you deactivating Starter Templates?',
@@ -88,6 +101,23 @@ class Stats {
 				),
 			)
 		);
+
+		return $options;
+	}
+
+	/**
+	 * Put the shared SDK labels back once this plugin's reasons are printed.
+	 *
+	 * @param array $labels Disclosure labels.
+	 * @return array
+	 */
+	public function restore_deactivation_labels( $labels ) {
+		if ( null !== $this->sdk_uninstall_labels ) {
+			\ThemeGrillSDK\Loader::$labels['uninstall'] = $this->sdk_uninstall_labels;
+			$this->sdk_uninstall_labels                 = null;
+		}
+
+		return $labels;
 	}
 
 	/**
