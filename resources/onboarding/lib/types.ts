@@ -14,6 +14,7 @@ export type TDIDashboardType = {
 	current_theme: string;
 	zakra_pro_installed: boolean;
 	zakra_pro_activated: boolean;
+	allow_contribution?: boolean;
 };
 
 export type DataObjectType = {

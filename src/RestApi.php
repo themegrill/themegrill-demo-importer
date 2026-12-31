@@ -128,6 +128,64 @@ class RestApi {
 		);
 
 		register_rest_route(
+			$this->namespace,
+			'/report-error',
+			array(
+				array(
+					'methods'             => 'POST',
+					'callback'            => [ $this->importController, 'report_error' ],
+					'permission_callback' => function () {
+						return current_user_can( 'install_themes' );
+					},
+					'args'                => array(
+						'demo'            => array(
+							'type'     => 'string',
+							'required' => true,
+						),
+						'builder'         => array(
+							'type'    => 'string',
+							'default' => '',
+						),
+						'step'            => array(
+							'type'    => 'string',
+							'enum'    => \ThemeGrill\Demo\Importer\Services\ErrorReportService::STEPS,
+							'default' => 'unknown',
+						),
+						'code'            => array(
+							'type'    => 'string',
+							'default' => '',
+						),
+						'message'         => array(
+							'type'    => 'string',
+							'default' => '',
+						),
+						'http_status'     => array(
+							'type'    => 'integer',
+							'default' => 0,
+						),
+						'plugin_failures' => array(
+							'type'    => 'array',
+							'default' => array(),
+							'items'   => array(
+								'type'       => 'object',
+								'properties' => array(
+									'slug'    => array( 'type' => 'string' ),
+									'message' => array( 'type' => 'string' ),
+								),
+							),
+						),
+						// 'user': the user clicked Send. 'preview': return the report, send nothing.
+						'mode'            => array(
+							'type'    => 'string',
+							'enum'    => array( 'user', 'preview' ),
+							'default' => 'preview',
+						),
+					),
+				),
+			)
+		);
+
+		register_rest_route(
 			'starter-sites/v1',
 			'/gateway-verify',
 			array(

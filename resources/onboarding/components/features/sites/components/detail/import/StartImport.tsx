@@ -6,7 +6,10 @@ import { useLocalizedData } from '../../../../../../LocalizedDataContext';
 import { Dialog, DialogClose, DialogContent } from '../../../../../ui/Dialog';
 import {
 	cleanupQueryOptions,
+	describeImportFailure,
 	getFriendlyImportErrorMessage,
+	ImportErrorReportResult,
+	ImportFailure,
 	importDemo,
 	localizedDataQueryOptions,
 	saveTrackingConsent,
@@ -88,7 +91,11 @@ const StartImport = ({
 		useState('Initializing import...');
 	const [isImportFailed, setIsImportFailed] = useState(false);
 	const [importErrorMessage, setImportErrorMessage] = useState<string | null>(null);
+	const [importFailure, setImportFailure] = useState<ImportFailure | null>(null);
+	const [errorReport, setErrorReport] = useState<ImportErrorReportResult | null>(null);
 	const isImportRunning = useRef(false);
+	// The contribution choice made in the confirm dialog, reused by Try Again.
+	const allowContributionRef = useRef(false);
 
 	const clampProgress = (value: number) =>
 		Math.min(MAX_IN_PROGRESS, Math.max(0, Math.round(value)));
@@ -121,6 +128,7 @@ const StartImport = ({
 	};
 
 	const runImport = async (allowContribution: boolean) => {
+		allowContributionRef.current = allowContribution;
 		await saveTrackingConsent({ allowContribution });
 		setShowSidebar(false);
 		const selectedPlugins = plugins
@@ -151,6 +159,8 @@ const StartImport = ({
 			colorPalette: colorPalette,
 			typography: typography,
 		};
+
+		let pluginFailures: { slug: string; message: string }[] = [];
 
 		for (const key in IMPORT_ACTIONS) {
 			const action = key as keyof typeof IMPORT_ACTIONS;
@@ -203,6 +213,14 @@ const StartImport = ({
 							.filter(Boolean);
 
 						if (failed.length > 0) {
+							pluginFailures = data
+								.map((entry: Record<string, { status: string; message: string }>) => {
+									const [slug, result] = Object.entries(entry)[0] ?? [];
+									return result?.status === 'error'
+										? { slug: String(slug), message: String(result.message ?? '') }
+										: null;
+								})
+								.filter(Boolean) as { slug: string; message: string }[];
 							throw new Error(`Failed to install plugin(s) — ${failed.join('; ')}`);
 						}
 					}
@@ -223,7 +241,14 @@ const StartImport = ({
 				setImportAction(null);
 				setImportProgress(0);
 				setImportErrorMessage(getFriendlyImportErrorMessage(e));
+				setErrorReport(null);
 				setIsImportFailed(true);
+				const builder =
+					(localizedData?.data?.demos ?? []).find((d: { slug: string }) => d.slug === demo.slug)
+						?.pagebuilder ?? '';
+				const failure = await describeImportFailure(e, action, demo, builder, pluginFailures);
+				// Nothing is sent here; the failure dialog offers a "Send error report" button.
+				setImportFailure(failure);
 				break;
 			}
 		}
@@ -237,8 +262,11 @@ const StartImport = ({
 		setImportProgress(0);
 		setIsImportFailed(false);
 		setImportErrorMessage(null);
+		setImportFailure(null);
+		setErrorReport(null);
 		queryClient.clear();
-		handleCleanup(false);
+		// Keep the choice from the confirm dialog; passing false here used to opt the site out on retry.
+		handleCleanup(allowContributionRef.current);
 	};
 
 	const handleCleanup = async (allowContribution: boolean = false) => {
@@ -255,6 +283,9 @@ const StartImport = ({
 				<DialogImportFailed
 					handleTryAgain={handleTryAgain}
 					errorMessage={importErrorMessage}
+					failure={importFailure}
+					report={errorReport}
+					onReportChange={setErrorReport}
 				/>
 			);
 		}

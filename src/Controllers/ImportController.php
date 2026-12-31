@@ -5,6 +5,7 @@ namespace ThemeGrill\Demo\Importer\Controllers;
 use Exception;
 use ThemeGrill\Demo\Importer\Admin;
 use ThemeGrill\Demo\Importer\Logger;
+use ThemeGrill\Demo\Importer\Services\ErrorReportService;
 use ThemeGrill\Demo\Importer\Services\ImportService;
 use WP_Error;
 use WP_REST_Response;
@@ -118,5 +119,41 @@ class ImportController {
 
 		update_option( 'tdi_allow_contribution', $allow ? 'yes' : 'no' );
 		return new WP_REST_Response( array( 'success' => true ), 200 );
+	}
+
+	/**
+	 * Report a failed import to ThemeGrill.
+	 *
+	 * Reports are only sent when the user clicks "Send error report" (mode 'user');
+	 * mode 'preview' returns the report so the failure screen can show it.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public function report_error( $request ) {
+		$mode    = $request->get_param( 'mode' );
+		$failure = array(
+			'demo'            => $request->get_param( 'demo' ),
+			'builder'         => $request->get_param( 'builder' ),
+			'step'            => $request->get_param( 'step' ),
+			'code'            => $request->get_param( 'code' ),
+			'message'         => $request->get_param( 'message' ),
+			'http_status'     => $request->get_param( 'http_status' ),
+			'plugin_failures' => $request->get_param( 'plugin_failures' ),
+		);
+
+		$report = ErrorReportService::build( $failure );
+
+		if ( 'preview' === $mode ) {
+			return new WP_REST_Response(
+				array(
+					'sent'   => false,
+					'report' => $report,
+				),
+				200
+			);
+		}
+
+		return new WP_REST_Response( ErrorReportService::send( $report ), 200 );
 	}
 }

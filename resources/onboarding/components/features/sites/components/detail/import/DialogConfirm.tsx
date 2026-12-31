@@ -4,13 +4,16 @@ import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../../../../ui/Button';
 import { DialogClose } from '../../../../../ui/Dialog';
+import { useLocalizedData } from '../../../../../../LocalizedDataContext';
 
 type Props = {
 	onConfirm: (allowContribution: boolean) => void;
 };
 
 const DialogConfirm = ({ onConfirm }: Props) => {
-	const [allowContribution, setAllowContribution] = useState(true);
+	const { localizedData } = useLocalizedData();
+	// Unticked unless the site owner has already opted in.
+	const [allowContribution, setAllowContribution] = useState(!!localizedData?.allow_contribution);
 
 	return (
 		<div className="pt-[50px] pb-[55px] px-[40px] text-center">
