@@ -219,3 +219,96 @@ export async function saveTrackingConsent(args: { allowContribution: boolean }) 
 	});
 	return response;
 }
+
+export type ImportFailure = {
+	demo: string;
+	builder: string;
+	step: string;
+	code: string;
+	message: string;
+	http_status: number;
+	plugin_failures: { slug: string; message: string }[];
+};
+
+export type ImportErrorReportResult = {
+	sent: boolean;
+	reason?: 'no_consent' | 'duplicate' | 'request_failed';
+	report?: Record<string, unknown>;
+};
+
+/**
+ * Report a failed import. mode 'auto' sends only if the site opted in to usage data,
+ * 'user' sends because the user asked, 'preview' returns what would be sent.
+ */
+export async function reportImportError(
+	failure: ImportFailure,
+	mode: 'auto' | 'user' | 'preview',
+): Promise<ImportErrorReportResult> {
+	return apiFetch<ImportErrorReportResult>({
+		path: 'tg-demo-importer/v1/report-error',
+		method: 'POST',
+		data: { ...failure, mode },
+	});
+}
+
+/**
+ * Turn a caught import error into the fields of an error report.
+ * apiFetch throws the Response itself for 4xx/5xx, so read its status and body.
+ */
+export async function describeImportFailure(
+	error: unknown,
+	step: string,
+	demo: { slug: string },
+	builder: string,
+	pluginFailures: { slug: string; message: string }[] = [],
+): Promise<ImportFailure> {
+	let message = '';
+	let httpStatus = 0;
+	let errorCode = '';
+
+	if (typeof Response !== 'undefined' && error instanceof Response) {
+		httpStatus = error.status;
+		const text = await error.text().catch(() => '');
+		try {
+			const body = JSON.parse(text);
+			message = String(body?.message ?? text);
+			errorCode = String(body?.code ?? '');
+		} catch {
+			message = `Request failed (${error.status} ${error.statusText}): ${text}`;
+		}
+	} else if (error instanceof Error) {
+		message = error.message;
+		const httpMatch = message.match(/^Request failed \((\d{3})/);
+		httpStatus = httpMatch ? Number(httpMatch[1]) : 0;
+	} else if (error && typeof error === 'object' && 'message' in error) {
+		message = String((error as { message: unknown }).message);
+		errorCode = String((error as { code?: unknown }).code ?? '');
+	} else {
+		message = String(error ?? '');
+	}
+
+	let code = 'error';
+	if (errorCode) {
+		code = errorCode;
+	} else if (httpStatus) {
+		code = `http_${httpStatus}`;
+	} else if (pluginFailures.length) {
+		code = 'plugin_install_failed';
+	} else if (/Failed to fetch|NetworkError|Load failed|network request failed/i.test(message)) {
+		code = 'network';
+	} else if (/Empty response/i.test(message)) {
+		code = 'empty_response';
+	} else if (/JSON|Unexpected token|SyntaxError/i.test(message)) {
+		code = 'invalid_json';
+	}
+
+	return {
+		demo: demo.slug,
+		builder,
+		step,
+		code,
+		message: message.slice(0, 2000),
+		http_status: httpStatus,
+		plugin_failures: pluginFailures,
+	};
+}
