@@ -174,11 +174,11 @@ class RestApi {
 								),
 							),
 						),
-						// 'auto': send only if the site opted in. 'user': the user clicked Send. 'preview': return the report, send nothing.
+						// 'user': the user clicked Send. 'preview': return the report, send nothing.
 						'mode'            => array(
 							'type'    => 'string',
-							'enum'    => array( 'auto', 'user', 'preview' ),
-							'default' => 'auto',
+							'enum'    => array( 'user', 'preview' ),
+							'default' => 'preview',
 						),
 					),
 				),

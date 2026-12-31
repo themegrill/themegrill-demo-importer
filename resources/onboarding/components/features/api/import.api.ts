@@ -232,17 +232,17 @@ export type ImportFailure = {
 
 export type ImportErrorReportResult = {
 	sent: boolean;
-	reason?: 'no_consent' | 'duplicate' | 'request_failed';
+	reason?: 'duplicate' | 'request_failed';
 	report?: Record<string, unknown>;
 };
 
 /**
- * Report a failed import. mode 'auto' sends only if the site opted in to usage data,
- * 'user' sends because the user asked, 'preview' returns what would be sent.
+ * Report a failed import. 'user' sends it (the user clicked Send),
+ * 'preview' returns what would be sent and sends nothing.
  */
 export async function reportImportError(
 	failure: ImportFailure,
-	mode: 'auto' | 'user' | 'preview',
+	mode: 'user' | 'preview',
 ): Promise<ImportErrorReportResult> {
 	return apiFetch<ImportErrorReportResult>({
 		path: 'tg-demo-importer/v1/report-error',

@@ -124,9 +124,8 @@ class ImportController {
 	/**
 	 * Report a failed import to ThemeGrill.
 	 *
-	 * Mode 'auto' sends only when the site opted in to usage data; 'user' sends
-	 * because the user clicked "Send error report"; 'preview' returns the report
-	 * so the failure screen can show what would be sent.
+	 * Reports are only sent when the user clicks "Send error report" (mode 'user');
+	 * mode 'preview' returns the report so the failure screen can show it.
 	 *
 	 * @param \WP_REST_Request $request Request.
 	 * @return WP_REST_Response
@@ -143,23 +142,13 @@ class ImportController {
 			'plugin_failures' => $request->get_param( 'plugin_failures' ),
 		);
 
-		$report = ErrorReportService::build( $failure, 'user' === $mode ? 'user' : 'auto' );
+		$report = ErrorReportService::build( $failure );
 
 		if ( 'preview' === $mode ) {
 			return new WP_REST_Response(
 				array(
 					'sent'   => false,
 					'report' => $report,
-				),
-				200
-			);
-		}
-
-		if ( 'auto' === $mode && ! ErrorReportService::has_contribution_consent() ) {
-			return new WP_REST_Response(
-				array(
-					'sent'   => false,
-					'reason' => 'no_consent',
 				),
 				200
 			);

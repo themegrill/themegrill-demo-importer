@@ -23,16 +23,11 @@ const ErrorReport = ({
 	const [preview, setPreview] = useState<Record<string, unknown> | null>(null);
 	const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
-	// Still waiting for the automatic attempt.
-	if (!report) {
-		return null;
-	}
-
-	if (report.sent || (report.reason === 'duplicate' && !isSending)) {
+	if (report && (report.sent || report.reason === 'duplicate')) {
 		return (
 			<p className="text-[13px] leading-[20px] text-[#166534] bg-[#F0FDF4] rounded-md py-[10px] px-[16px] mb-[24px] text-left">
 				{__(
-					'An error report was sent to ThemeGrill to help us fix this. It contains no content, emails or site address.',
+					'Thanks, the error report was sent to ThemeGrill. It contains no content, emails or site address.',
 					'themegrill-demo-importer',
 				)}
 			</p>
@@ -66,11 +61,11 @@ const ErrorReport = ({
 		<div className="text-left text-[13px] leading-[20px] text-[#6B6B6B] bg-[#F8FAFC] rounded-md py-[12px] px-[16px] mb-[24px]">
 			<p className="m-0 mb-[8px]">
 				{__(
-					'Help us fix this: send an error report to ThemeGrill. It includes the demo, the failed step, the error, and your PHP, WordPress and plugin versions. No content, emails or site address.',
+					'Help us fix this: send an error report to ThemeGrill. Nothing is sent unless you click the button. It includes the demo, the failed step, the error, and your PHP, WordPress and plugin versions. No content, emails or site address.',
 					'themegrill-demo-importer',
 				)}
 			</p>
-			{report.reason === 'request_failed' && (
+			{report?.reason === 'request_failed' && (
 				<p className="m-0 mb-[8px] text-[#B91C1C]">
 					{__('The report could not be sent. Please try again later.', 'themegrill-demo-importer')}
 				</p>

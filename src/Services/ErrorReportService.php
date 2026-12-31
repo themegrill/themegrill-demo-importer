@@ -3,8 +3,8 @@
  * Demo import failure reports.
  *
  * Builds a small, scrubbed report about a failed import and sends it to the
- * ThemeGrill API, but only when the site owner has opted in to usage data or
- * clicks "Send error report" on the failure screen.
+ * ThemeGrill API only when the user clicks "Send error report" on the failure
+ * screen.
  *
  * @package ThemeGrill\Demo\Importer
  */
@@ -34,22 +34,12 @@ class ErrorReportService {
 	const MAX_LOG_LINES = 30;
 
 	/**
-	 * Whether the site owner opted in to usage data.
-	 *
-	 * @return bool
-	 */
-	public static function has_contribution_consent() {
-		return 'yes' === get_option( 'tdi_allow_contribution', 'no' );
-	}
-
-	/**
 	 * Build the report exactly as it would be sent.
 	 *
-	 * @param array  $failure {demo, builder, step, code, message, http_status, plugin_failures}.
-	 * @param string $trigger 'auto' (opted in) or 'user' (button).
+	 * @param array $failure {demo, builder, step, code, message, http_status, plugin_failures}.
 	 * @return array
 	 */
-	public static function build( array $failure, $trigger = 'auto' ) {
+	public static function build( array $failure ) {
 		global $wp_version;
 
 		$template = get_template();
@@ -96,7 +86,7 @@ class ErrorReportService {
 			),
 			'active_plugins'  => array_values( array_slice( (array) get_option( 'active_plugins', array() ), 0, 100 ) ),
 			'log'             => self::log_lines(),
-			'trigger'         => 'user' === $trigger ? 'user' : 'auto',
+			'trigger'         => 'user',
 		);
 
 		if ( ! empty( $failure['http_status'] ) ) {

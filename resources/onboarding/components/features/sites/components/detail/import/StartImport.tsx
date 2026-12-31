@@ -12,7 +12,6 @@ import {
 	ImportFailure,
 	importDemo,
 	localizedDataQueryOptions,
-	reportImportError,
 	saveTrackingConsent,
 } from '../../../../api/import.api';
 import DialogConfirm from './DialogConfirm';
@@ -248,11 +247,8 @@ const StartImport = ({
 					(localizedData?.data?.demos ?? []).find((d: { slug: string }) => d.slug === demo.slug)
 						?.pagebuilder ?? '';
 				const failure = await describeImportFailure(e, action, demo, builder, pluginFailures);
+				// Nothing is sent here; the failure dialog offers a "Send error report" button.
 				setImportFailure(failure);
-				// Sent only if the site owner opted in; otherwise the dialog offers a button.
-				reportImportError(failure, 'auto')
-					.then(setErrorReport)
-					.catch(() => setErrorReport({ sent: false, reason: 'request_failed' }));
 				break;
 			}
 		}
