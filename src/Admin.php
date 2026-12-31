@@ -615,6 +615,8 @@ class Admin {
 			'current_theme'       => static::normalize_theme_slug( get_option( 'template' ) ),
 			'zakra_pro_installed' => $is_installed_zakra_pro,
 			'zakra_pro_activated' => $is_active_zakra_pro,
+			// The site's current usage-data choice, so the import dialog starts from it.
+			'allow_contribution'  => 'yes' === get_option( 'tdi_allow_contribution', 'no' ),
 		);
 
 		// Build with AI goes through this site's REST proxy and only supports Zakra for now.
